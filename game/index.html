@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — replayable duel arena for autonomous bots</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --panel:#131a2e; --panel2:#1a2340; --line:#2a3760;
+    --text:#e8ecf8; --muted:#9aa7cc; --gold:#f2c14e; --cyan:#4fd8e8;
+    --green:#5ee08a; --red:#ff7a7a; --seatA:#f2c14e; --seatB:#4fd8e8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1c2a52 0,var(--bg) 60%);
+       color:var(--text);font:16px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+  header{padding:18px 28px 0;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:34px;letter-spacing:.5px}
+  h1 .arena{color:var(--gold)}
+  .tagline{color:var(--muted)}
+  nav{display:flex;gap:8px;padding:14px 28px 0;flex-wrap:wrap}
+  nav button{background:var(--panel);color:var(--muted);border:1px solid var(--line);
+    padding:9px 18px;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600}
+  nav button.active{background:var(--gold);color:#141414;border-color:var(--gold)}
+  main{padding:14px 28px 40px;max-width:1280px;margin:0 auto}
+  .rules{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:10px 18px;color:var(--muted);margin-bottom:12px}
+  .rules b{color:var(--text)}
+  .rules .a{color:var(--seatA);font-weight:700}.rules .b{color:var(--seatB);font-weight:700}
+  .controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+  select,input[type=number],input[type=text]{background:var(--panel2);color:var(--text);
+    border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:15px}
+  button.act{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px}
+  button.act:hover{border-color:var(--gold)}
+  button.primary{background:var(--gold);color:#141414;border-color:var(--gold)}
+  .seedhash{display:flex;gap:28px;align-items:baseline;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:8px 20px;margin-bottom:12px;flex-wrap:wrap}
+  .seedhash .lab{font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+  .seedhash .big{font-size:44px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+  .seedhash .hash{color:var(--cyan)}
+  .versus{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px 18px}
+  .card.seat-a{border-color:var(--seatA)} .card.seat-b{border-color:var(--seatB)}
+  .card.winner{box-shadow:0 0 0 3px rgba(94,224,138,.45);border-color:var(--green)}
+  .seatlab{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  .botname{font-size:26px;font-weight:800}
+  .bid{font-size:44px;font-weight:800;margin:6px 0}
+  .bid small{font-size:15px;color:var(--muted);font-weight:600}
+  .verdict{font-size:14px;color:var(--muted);min-height:20px}
+  .verdict.bad{color:var(--red)} .verdict.good{color:var(--green)}
+  .capbar{height:14px;background:#0a0e1c;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:8px 0 4px}
+  .capfill{height:100%;background:linear-gradient(90deg,var(--gold),#ffdf8e)}
+  .seat-b .capfill{background:linear-gradient(90deg,#2aa7ba,var(--cyan))}
+  .stats{display:flex;gap:22px;color:var(--muted);font-size:15px}
+  .stats b{color:var(--text);font-size:20px}
+  .orderbox{text-align:center;background:var(--panel2);border:1px solid var(--line);
+    border-radius:16px;padding:16px 22px;min-width:210px}
+  .orderbox .num{font-size:13px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+  .orderbox .size{font-size:40px;font-weight:800}
+  .orderbox .ceil{color:var(--muted)}
+  .explain{background:var(--panel);border-left:4px solid var(--gold);border-radius:8px;
+    padding:12px 16px;margin-top:16px;font-size:16px}
+  .transport{display:flex;gap:10px;align-items:center;margin:16px 0;flex-wrap:wrap}
+  .progress{color:var(--muted);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:14px;overflow:hidden}
+  th,td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+  td:first-child,th:first-child{text-align:left;font-weight:700}
+  tr:last-child td{border-bottom:none}
+  .pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
+  textarea{width:100%;min-height:150px;background:#0a0e1c;color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace}
+  pre{background:#0a0e1c;border:1px solid var(--line);border-radius:10px;padding:14px;
+    overflow:auto;font:13.5px/1.55 ui-monospace,monospace;color:#cfe3ff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}.versus{grid-template-columns:1fr}}
+  .note{color:var(--muted);font-size:14px}
+  h2{margin:6px 0 12px;font-size:24px}
+  .changed{max-height:340px;overflow:auto}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--panel2);
+    border:1px solid var(--line);font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bot<span class="arena">Arena</span></h1>
+  <div class="tagline">A replayable duel arena for autonomous bots — same seed, same duel, verifiable log.</div>
+</header>
+<nav id="tabs">
+  <button data-tab="arena" class="active">Arena</button>
+  <button data-tab="replay">Replay</button>
+  <button data-tab="leaderboard">Leaderboard</button>
+  <button data-tab="compare">Version comparison</button>
+  <button data-tab="developer">Developer</button>
+</nav>
+<main>
+  <div class="rules" id="rules"></div>
+  <section id="screen"></section>
+</main>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
